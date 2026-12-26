@@ -445,6 +445,8 @@ public class Shortcuts : MonoBehaviour
 
     private bool UserIsWriting()
     {
+        if (ZAnatomy.UI.CommandPaletteUI.IsOpen)
+            return true;
         return EventSystem.current.currentSelectedGameObject != null && EventSystem.current.currentSelectedGameObject.GetComponent<TMP_InputField>() != null && !ActionControl.blockedInput;
     }
 }

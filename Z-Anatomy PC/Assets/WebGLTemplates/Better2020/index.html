@@ -12,16 +12,62 @@
     <div id="unity-container" class="unity-desktop">
       <canvas id="unity-canvas"></canvas>
     </div>
-    <div id="loading-cover" style="display:none;">
-      <div id="unity-loading-bar">
-        <div id="unity-logo"><img src="logo.png"></div>
-        <div id="unity-progress-bar-empty" style="display: none;">
-          <div id="unity-progress-bar-full"></div>
+
+    <div id="loading-cover" style="display:none;" role="status" aria-live="polite">
+      <div class="ambient-glow ambient-glow--top"></div>
+      <div class="ambient-glow ambient-glow--bottom"></div>
+
+      <div id="unity-loading-bar" class="loader-card">
+        <div class="loader-brand">
+          <div id="unity-logo">
+            <img src="logo.png" alt="{{{ PRODUCT_NAME }}} logo">
+          </div>
+          <h1 class="loader-title">{{{ PRODUCT_NAME }}}</h1>
+          <p class="loader-subtitle">Interactive 3D Human Anatomy Atlas</p>
         </div>
-        <div class="spinner"></div>
+
+        <div class="loader-progress-section">
+          <div class="loader-status-row">
+            <span id="loader-stage-label">Initializing WebGL runtime…</span>
+            <span id="loader-percent">0%</span>
+          </div>
+
+          <div id="unity-progress-bar-empty" style="display: none;">
+            <div id="unity-progress-bar-full"></div>
+          </div>
+
+          <div class="spinner" aria-hidden="true"></div>
+        </div>
+
+        <div id="loader-error" class="loader-error" hidden>
+          <strong>Unable to launch atlas</strong>
+          <span id="loader-error-message"></span>
+        </div>
+
+        <div class="loader-hints">
+          <div class="hint-item"><kbd>Ctrl+K</kbd><span>Command palette</span></div>
+          <div class="hint-item"><kbd>Right Drag</kbd><span>Orbit</span></div>
+          <div class="hint-item"><kbd>Scroll</kbd><span>Zoom</span></div>
+          <div class="hint-item"><kbd>I</kbd><span>Isolate</span></div>
+        </div>
+
+        <div class="loader-meta">
+          <span>v{{{ PRODUCT_VERSION }}}</span>
+          <span>•</span>
+          <span>{{{ COMPANY_NAME }}}</span>
+        </div>
       </div>
     </div>
-    <div id="unity-fullscreen-button" style="display: none;"></div>
+
+    <button id="unity-fullscreen-button" type="button" style="display: none;" aria-label="Toggle fullscreen" title="Fullscreen">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <polyline points="9 21 3 21 3 15"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+    </button>
+
     <script>
       const hideFullScreenButton = "{{{ HIDE_FULL_SCREEN_BUTTON }}}";
       const buildUrl = "Build";
@@ -47,16 +93,20 @@
       const loadingCover = document.querySelector("#loading-cover");
       const progressBarEmpty = document.querySelector("#unity-progress-bar-empty");
       const progressBarFull = document.querySelector("#unity-progress-bar-full");
+      const stageLabel = document.querySelector("#loader-stage-label");
+      const percentLabel = document.querySelector("#loader-percent");
+      const errorBox = document.querySelector("#loader-error");
+      const errorMessage = document.querySelector("#loader-error-message");
       const fullscreenButton = document.querySelector("#unity-fullscreen-button");
-      const spinner = document.querySelector('.spinner');
+      const spinner = document.querySelector(".spinner");
 
       const canFullscreen = (function() {
         for (const key of [
-            'exitFullscreen',
-            'webkitExitFullscreen',
-            'webkitCancelFullScreen',
-            'mozCancelFullScreen',
-            'msExitFullscreen',
+            "exitFullscreen",
+            "webkitExitFullscreen",
+            "webkitCancelFullScreen",
+            "mozCancelFullScreen",
+            "msExitFullscreen",
           ]) {
           if (key in document) {
             return true;
@@ -64,6 +114,14 @@
         }
         return false;
       }());
+
+      function getStageMessage(progress) {
+        if (progress < 0.2) return "Initializing WebGL runtime…";
+        if (progress < 0.65) return "Streaming anatomical meshes…";
+        if (progress < 0.92) return "Preparing scene & shaders…";
+        if (progress < 1) return "Finalizing atlas…";
+        return "Ready";
+      }
 
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
         container.className = "unity-mobile";
@@ -78,11 +136,21 @@
       script.src = loaderUrl;
       script.onload = () => {
         createUnityInstance(canvas, config, (progress) => {
+          const pct = Math.min(100, Math.round(progress * 100));
           spinner.style.display = "none";
           progressBarEmpty.style.display = "";
-          progressBarFull.style.width = `${100 * progress}%`;
+          progressBarFull.style.width = `${pct}%`;
+          percentLabel.textContent = `${pct}%`;
+          stageLabel.textContent = getStageMessage(progress);
         }).then((unityInstance) => {
-          loadingCover.style.display = "none";
+          stageLabel.textContent = "Ready";
+          percentLabel.textContent = "100%";
+          progressBarFull.style.width = "100%";
+          loadingCover.classList.add("is-hidden");
+          window.setTimeout(() => {
+            loadingCover.style.display = "none";
+          }, 360);
+
           if (canFullscreen) {
             if (!hideFullScreenButton) {
               fullscreenButton.style.display = "";
@@ -92,8 +160,17 @@
             };
           }
         }).catch((message) => {
-          alert(message);
+          spinner.style.display = "none";
+          stageLabel.textContent = "Load interrupted";
+          errorMessage.textContent = String(message || "Unknown WebGL initialization error.");
+          errorBox.hidden = false;
         });
+      };
+      script.onerror = () => {
+        spinner.style.display = "none";
+        stageLabel.textContent = "Loader unavailable";
+        errorMessage.textContent = "Failed to load the Unity WebGL loader script.";
+        errorBox.hidden = false;
       };
       document.body.appendChild(script);
     </script>

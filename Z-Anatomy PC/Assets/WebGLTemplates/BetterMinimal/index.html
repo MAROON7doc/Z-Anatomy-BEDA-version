@@ -8,12 +8,14 @@
 	<style>
 		html,
 		body {
-			background: {{{ BACKGROUND || '#000' }}};
+			background: {{{ BACKGROUND || '#141921' }}};
 			width: 100%;
 			height: 100%;
-			overflow: visible;
+			overflow: hidden;
 			padding: 0;
 			margin: 0;
+			font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+			color: #ecf2f8;
 		}
 
 		div#gameContainer {
@@ -37,15 +39,85 @@
 			image-rendering: pixelated;
 			-ms-interpolation-mode: nearest-neighbor;
 		}
+
+		#minimal-loader {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 14px;
+			background: radial-gradient(circle at 50% 35%, #1d2634 0%, #141921 70%);
+			transition: opacity 0.3s ease;
+			z-index: 10;
+		}
+
+		#minimal-loader.is-hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		.min-title {
+			font-size: 18px;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+		}
+
+		.min-track {
+			width: min(300px, 78vw);
+			height: 6px;
+			border-radius: 999px;
+			background: rgba(148, 174, 204, 0.16);
+			overflow: hidden;
+		}
+
+		.min-fill {
+			width: 0%;
+			height: 100%;
+			border-radius: 999px;
+			background: linear-gradient(90deg, #22b3c8, #38c6d9);
+			transition: width 0.15s ease-out;
+		}
+
+		.min-pct {
+			font-family: "JetBrains Mono", Consolas, monospace;
+			font-size: 12px;
+			color: #8ea0b5;
+		}
+
+		.min-error {
+			display: none;
+			max-width: 340px;
+			padding: 10px 14px;
+			border-radius: 8px;
+			background: rgba(248, 113, 113, 0.14);
+			border: 1px solid rgba(248, 113, 113, 0.3);
+			color: #fca5a5;
+			font-size: 12px;
+			text-align: center;
+		}
 	</style>
 </head>
 
 <body>
+	<div id="minimal-loader" role="status" aria-live="polite">
+		<div class="min-title">{{{ PRODUCT_NAME }}}</div>
+		<div class="min-track"><div class="min-fill" id="min-fill"></div></div>
+		<div class="min-pct" id="min-pct">0%</div>
+		<div class="min-error" id="min-error"></div>
+	</div>
+
 	<div id="gameContainer">
 		<canvas id="unity-canvas" data-pixel-art="{{{ OPTIMIZE_FOR_PIXEL_ART }}}"></canvas>
 		<script src="Build/{{{ LOADER_FILENAME }}}"></script>
 		<script>
 			var canvas = document.querySelector("#unity-canvas");
+			var loader = document.querySelector("#minimal-loader");
+			var fill = document.querySelector("#min-fill");
+			var pctLabel = document.querySelector("#min-pct");
+			var errorBox = document.querySelector("#min-error");
+
 			var config = {
 				dataUrl: "Build/{{{ DATA_FILENAME }}}",
 				frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
@@ -68,9 +140,9 @@
 				scaleToFit = true;
 			}
 			function progressHandler(progress) {
-				var percent = progress * 100 + '%';
-				canvas.style.background = 'linear-gradient(to right, white, white ' + percent + ', transparent ' + percent + ', transparent) no-repeat center';
-				canvas.style.backgroundSize = '100% 1rem';
+				var pct = Math.min(100, Math.round(progress * 100));
+				fill.style.width = pct + "%";
+				pctLabel.textContent = pct + "%";
 			}
 			function onResize() {
 				var container = canvas.parentElement;
@@ -100,12 +172,17 @@
 			createUnityInstance(canvas, config, progressHandler).then(function (instance) {
 				canvas = instance.Module.canvas;
 				onResize();
+				loader.classList.add("is-hidden");
+				window.setTimeout(function () { loader.style.display = "none"; }, 320);
+			}).catch(function (message) {
+				pctLabel.textContent = "Failed to load";
+				errorBox.textContent = String(message || "Unknown WebGL error.");
+				errorBox.style.display = "block";
 			});
 			window.addEventListener('resize', onResize);
 			onResize();
 
 			if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-				// Mobile device style: fill the whole browser client area with the game canvas:
 				const meta = document.createElement('meta');
 				meta.name = 'viewport';
 				meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
