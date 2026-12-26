@@ -15,12 +15,18 @@ public class PopUpManagement : MonoBehaviour
 
     public void Show(string message)
     {
-        PopUpMessage popUp = Instantiate(popUpPrefab, canvas.transform).GetComponent<PopUpMessage>();
-        popUp.Show(message, 3);
+        Show(message, 3f);
     }
 
     public void Show(string message, float length)
     {
+        if (ZAnatomy.UI.AdvancedToastManager.Instance != null)
+        {
+            var severity = ZAnatomy.UI.AdvancedToastManager.InferSeverity(message);
+            ZAnatomy.UI.AdvancedToastManager.Instance.Show(message, severity, length);
+            return;
+        }
+
         PopUpMessage popUp = Instantiate(popUpPrefab, canvas.transform).GetComponent<PopUpMessage>();
         popUp.Show(message, length);
     }
