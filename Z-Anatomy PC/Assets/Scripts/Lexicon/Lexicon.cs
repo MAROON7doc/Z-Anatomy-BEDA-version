@@ -340,15 +340,19 @@ public class Lexicon : MonoBehaviour
 
 
             //Highlight text
-            int indexOfSearch = tmpro.text.ToLower().IndexOf(SearchEngine.Instance.mainInputField.text.ToLower());
-            if (indexOfSearch == -1)
-                indexOfSearch = tmpro.text.RemoveAccents().ToLower().IndexOf(SearchEngine.Instance.mainInputField.text.ToLower());
-            string newText = tmpro.text;
-            if (indexOfSearch != -1)
-                newText = new StringBuilder().Append(tmpro.text.Substring(0, indexOfSearch)).Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(GlobalVariables.HighligthColor)).Append(">")
-                    .Append(tmpro.text.Substring(indexOfSearch, SearchEngine.Instance.mainInputField.text.Length)).Append("</color>")
-                    .Append(tmpro.text.Substring(indexOfSearch + SearchEngine.Instance.mainInputField.text.Length)).ToString();
-            tmpro.text = newText;
+            string searchQuery = SearchEngine.Instance.mainInputField.text;
+            if (searchQuery.Length > 0)
+            {
+                int indexOfSearch = tmpro.text.ToLower().IndexOf(searchQuery.ToLower());
+                if (indexOfSearch == -1)
+                    indexOfSearch = tmpro.text.RemoveAccents().ToLower().IndexOf(searchQuery.ToLower());
+                if (indexOfSearch != -1 && indexOfSearch + searchQuery.Length <= tmpro.text.Length)
+                {
+                    tmpro.text = new StringBuilder().Append(tmpro.text.Substring(0, indexOfSearch)).Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(GlobalVariables.HighligthColor)).Append(">")
+                        .Append(tmpro.text.Substring(indexOfSearch, searchQuery.Length)).Append("</color>")
+                        .Append(tmpro.text.Substring(indexOfSearch + searchQuery.Length)).ToString();
+                }
+            }
 
             newPos.y -= verticalSpacing;
         }
